@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
 from database import get_connection, init_db
@@ -27,3 +27,14 @@ def create_account(account: AccountCreate):
     account_id = cursor.lastrowid
     conn.close()
     return {"id": account_id, "name": account.name, "balance": "0.00"}
+
+
+@app.get("/accounts/{account_id}")
+def get_account(account_id: int):
+    conn = get_connection()
+    row = conn.execute(
+        "SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+    conn.close()
+    if row is None:
+        raise HTTPException(status_code=404, detail="Account not found")
+    return {"id": row["id"], "name": row["name"], "balance": row["balance"]}
