@@ -125,3 +125,27 @@ def transfer(body: TransferRequest):
     "from_balance": str(from_balance),
     "to_account_id": body.to_account_id,
     "to_balance": str(to_balance),}
+
+@app.get("/accounts/{account_id}/transactions")
+def get_transactions(account_id: int):
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM accounts WHERE id = ?", (account_id,)).fetchone()
+    if row is None:     # no account with this id
+        conn.close()
+        raise HTTPException(status_code=404, detail="Account not found")
+
+    rows = conn.execute("SELECT * FROM transactions WHERE account_id = ?", (account_id,)).fetchall()
+    conn.close()
+
+    transactions = []
+    for r in rows:
+        transactions.append(
+            {"id": r["id"], 
+            "type": r["type"],
+            "amount": r["amount"], 
+            "created_at": r["created_at"]}
+            )
+
+    return {"account_id": account_id, "transactions": transactions}
+    
+   
